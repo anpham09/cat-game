@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cat Game — Help the Cats Go Home</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <h1 id="game-title">🐱 Cat Game</h1>
+  <p class="subtitle">A simple co-op platformer — help the cats go home. All art drawn in code, all levels original.</p>
+
+  <div id="hud" class="hidden">
+    <div class="hud-group">
+      <span id="hud-level">Level 1 — The House</span>
+      <span id="hud-timer">⏱ 00:00</span>
+      <span id="hud-deaths">💀 0</span>
+    </div>
+    <div class="hud-group" id="hud-gems"></div>
+    <div class="hud-group">
+      <button id="btn-pause" type="button">⏸ Pause (P)</button>
+      <button id="btn-mute" type="button">🔊 Sound on</button>
+      <button id="btn-menu" type="button">☰ Menu</button>
+    </div>
+  </div>
+
+  <div id="canvas-wrap">
+    <canvas id="game" width="800" height="600"></canvas>
+    <div id="flash"></div>
+    <div id="controls-banner" class="hidden"></div>
+
+    <!-- Title screen -->
+    <div id="title-screen" class="overlay">
+      <h2>🐱 Cat Game</h2>
+      <p class="tagline">Three little cats. One way home.<br>
+      Collect your fish, jump over water and spikes, and get every cat into its own home door.</p>
+
+      <div class="panel">
+        <p class="panel-title">How many players?</p>
+        <div class="count-row" id="count-row">
+          <button type="button" data-count="1" class="count-btn selected">1 player</button>
+          <button type="button" data-count="2" class="count-btn">2 players</button>
+          <button type="button" data-count="3" class="count-btn">3 players</button>
+        </div>
+        <div id="player-list"></div>
+      </div>
+
+      <div class="panel">
+        <p class="panel-title">Choose a level</p>
+        <div id="level-select"></div>
+      </div>
+
+      <button id="btn-start" type="button" class="big-btn">▶ Start game</button>
+      <p class="hint">Hazards: 💧 water puddles and spikes hurt EVERYONE — cats hate water! Jump over them.<br>
+      Buttons open gates. Moving platforms carry you. Every cat must be home at the same time to finish a level.</p>
+    </div>
+
+    <!-- Pause menu -->
+    <div id="pause-screen" class="overlay hidden">
+      <h2>Paused</h2>
+      <div class="panel">
+        <p class="panel-title">Players</p>
+        <div class="count-row" id="count-row-pause">
+          <button type="button" data-count="1" class="count-btn">1 player</button>
+          <button type="button" data-count="2" class="count-btn">2 players</button>
+          <button type="button" data-count="3" class="count-btn">3 players</button>
+        </div>
+        <p class="small-note">Changing the player count restarts the level.</p>
+      </div>
+      <div class="panel" id="pause-controls"></div>
+      <div class="btn-row">
+        <button id="btn-resume" type="button" class="big-btn">▶ Resume</button>
+        <button id="btn-restart" type="button" class="big-btn">↻ Restart level</button>
+        <button id="btn-quit" type="button" class="big-btn">☰ Menu</button>
+      </div>
+    </div>
+
+    <!-- Level complete -->
+    <div id="complete-screen" class="overlay hidden">
+      <h2 id="complete-title">Level Complete!</h2>
+      <div id="complete-stars" class="stars">★★★</div>
+      <div id="complete-stats" class="stats"></div>
+      <div class="btn-row">
+        <button id="btn-next" type="button" class="big-btn">Next level ▶</button>
+        <button id="btn-replay" type="button" class="big-btn">↻ Replay</button>
+        <button id="btn-complete-menu" type="button" class="big-btn">☰ Menu</button>
+      </div>
+    </div>
+
+    <!-- Win screen -->
+    <div id="win-screen" class="overlay hidden">
+      <h2>🏆 Every cat is home!</h2>
+      <p class="tagline">Milo, Mimi and Momo all made it home. Meow!</p>
+      <div id="win-stats" class="stats"></div>
+      <div class="btn-row">
+        <button id="btn-play-again" type="button" class="big-btn">↻ Play again</button>
+        <button id="btn-win-menu" type="button" class="big-btn">☰ Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="controls-footer">
+    <strong>Controls:</strong>
+    <span><b class="fire">Milo 🐱</b> ← → ↑</span>
+    <span><b class="water">Mimi 🐱</b> A D W</span>
+    <span><b class="leaf">Momo 🐱</b> J L I</span>
+    <span><b>R</b> restart</span>
+    <span><b>P / Esc</b> pause</span>
+    <span><b>M</b> mute</span>
+  </div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
