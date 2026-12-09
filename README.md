@@ -1,8 +1,11 @@
-# 🐱 Cat Game — Help the Cats Go Home
+# 🐱 Cat Game — Co-op Brain Game
 
-A **simple** cooperative platformer. Three little cats have to get home.
-It is an original game: all characters are drawn in code, all seven levels
-are original, and there is no copied art, music, or level layout.
+A **Pico Park-style** cooperative brain game (inspired by the cat game in
+[GOING SEVENTEEN] EP.144 "Let's Go Home #1"). Three little cats travel
+right through each level, think together, and all have to reach the exit
+door at the same time. It is an original game: all characters are drawn in
+code, all seven levels are original, and there is no copied art, music, or
+level layout.
 
 Play it right in your browser — no install, no account, no internet needed
 after the page loads. Progress (unlocked levels, stars, best times) is saved
@@ -17,40 +20,55 @@ in your browser with `localStorage` only. There is no Firebase and no server.
   any Pages URL.
 
 ### Goal
-Every cat that is playing must stand in **its own numbered home door at the
-same time**. Collect your own colour of fish on the way — more fish and a
-faster time earn more stars (★ up to 3 per level). Touch water or spikes and
-the whole level restarts. Cats hate water!
+Travel right through the level and get **every** cat that is playing into
+the **one exit door** at the far right, at the same time. Some exits are
+locked — find the key first. Collect fish on the way — more fish and a
+faster time earn more stars (★ up to 3 per level). Touch water or spikes
+and the whole level restarts. Fall into a pit and the whole level restarts.
+Cats hate water!
 
 ### Players (1, 2 or 3 — pick on the title screen or in the pause menu)
-| Player | Cat | Fish | Controls |
-|---|---|---|---|
-| 1 | 🐱 **Milo** (orange) | orange fish | ← / → to run, ↑ to jump |
-| 2 | 🐱 **Mimi** (white) | pink fish | A / D to run, W to jump |
-| 3 | 🐱 **Momo** (grey) | purple fish | J / L to run, I to jump |
+| Player | Cat | Controls |
+|---|---|---|
+| 1 | 🐱 **Milo** (orange) | ← / → to run, ↑ to jump |
+| 2 | 🐱 **Mimi** (pink) | A / D to run, W to jump |
+| 3 | 🐱 **Momo** (blue) | J / L to run, I to jump |
 
 - **R** — restart the level · **P** or **Esc** — pause · **M** — mute sound
 - Sounds are simple WebAudio beeps (jump / collect / death / win). No audio files.
 
-### Mechanics — kept simple on purpose
-- Run, jump, gravity, coyote time + jump buffer (jumps feel forgiving).
-- **Water puddles and spikes hurt EVERYONE.** Jump over them.
+### Mechanics — the brain parts, like the game in the video
+- **The view scrolls right** as the cats travel through each long level.
+  Start on the left, exit door on the far right.
+- **Stacking / stairs:** jump on a friend's head and stand there. Two cats
+  stacked can reach a ledge one cat never could — make stairs together.
+- **Springs:** step on a spring and it launches the cat high up.
 - **Buttons** open **gates** — once pressed, a gate stays open.
-- **Moving platforms** carry you (horizontal in the Park, vertical on Night Street).
-- No co-op tricks are ever required: every level can be finished with 1, 2
-  or 3 players, because each cat can reach its own home alone.
+- **Key + locked exit:** some levels hide a key up high. Any cat can pick
+  it up; the exit stays locked until someone does.
+- **Rubber-band rope:** with **3 players** the cats are linked by a green
+  elastic rope, like the rope level in the video. If one cat runs or jumps
+  away, the band stretches and pulls the others toward it — so move one at
+  a time, line up, and jump together.
+- **Moving platforms** carry you across water (2-4 Home).
+- No level needs a trick only a full team can do: every level can be
+  finished with 1, 2 or 3 players. (The wall in 1-3 Stairs can be climbed
+  by stacking — or by the spring next to it.)
 
-## Levels (7 — get harder as you go)
-1. **Home Yard** — tutorial. Easy jumps, fish, homes, one puddle to jump over.
-2. **Garden** — spikes to jump over, stepped platforms up to the fish.
-3. **Kitchen** — water and spikes together, platforms on both sides.
-4. **Rooftop** — a button opens the gate to Mimi and Momo's homes.
-5. **Park** — a moving platform, spikes and water.
-6. **Night Street** — ride the lift (vertical moving platform) up to the top fish.
-7. **Dream Home** — the final test: button + gate, moving platform, water and spikes.
+## Levels (7 — numbered like the video: World-Level)
+1. **1-1 First Steps** — tutorial. Easy jumps, fish, one spike patch, exit right.
+2. **1-2 Springs** — springs launch cats up to high ledges; a button opens the gate.
+3. **1-3 Stairs** — a 4-high wall. Stack two cats to climb it, or bounce on the spring.
+   One cat over the wall presses the button that opens the gate for the rest.
+4. **2-1 Street** — find the key up on the high ledge (spring), then unlock the exit.
+5. **2-2 Maze** — a low corridor with a button inside that opens the gate.
+6. **2-3 Rubber Band** — a pit with a little island. Cross one at a time,
+   in order — in 3-player mode the rope pulls everyone together.
+7. **2-4 Home** — the final test: spring + key, stacking wall + button gate,
+   and a moving platform across the water to the exit.
 
-Stars: ★★★ needs at least 90% of your team's fish **and** beating the par
-time. ★★ needs at least 70% of the fish. Otherwise ★.
+Stars: ★★★ needs at least 90% of the fish **and** beating the par time.
+★★ needs at least 70% of the fish. Otherwise ★.
 
 ## Files
 - `index.html` — page, menus, HUD (loads `style.css` and `game.js`)
@@ -62,18 +80,21 @@ time. ★★ needs at least 70% of the fish. Otherwise ★.
 Levels are ASCII tile maps inside `game.js` (`LEVELS`). Legend:
 
 ```
-. empty        # solid
+. empty        # solid green block
 ~ water puddle (kills everyone)   ^ spikes (kill everyone)
-A/B/C homes for Milo/Mimi/Momo
-r/b/g fish     P/Q/R spawns
+E exit door (one door for all cats; locked until the key is taken)
+k key          f fish (shared: any cat can collect it)
+S spring       P/Q/R spawns
 o button       X gate (solid until a button opens it)
 - horizontal platform track   | vertical platform track
 ```
 
-Every map is 20 tiles wide × 15 tiles tall (tile = 40 px, canvas 800×600).
+Every map is 15 tiles tall and 40 tiles wide (48 for 2-4 Home); the camera
+scrolls right as the cats travel (tile = 40 px, canvas 800×600).
 All seven maps were checked with an automated reachability pass
-(`validate.js`, kept out of this repo): every spawn can reach its own home
-and every fish is reachable.
+(`validate.js`, kept out of this repo): every spawn can reach the exit,
+every fish and key is reachable, and every button can be pressed — including
+via stacking (2-cat tower) and spring launches.
 
 ## For developers
 - `node --check game.js` — syntax check.

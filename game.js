@@ -1,172 +1,180 @@
 'use strict';
 /* =====================================================================
-   CAT GAME — a simple cooperative platformer: help the cats go home
+   CAT GAME v2 — a Pico Park-style co-op brain game: help the cats go home
+   Travel right through each level, think together: stack on each other's
+   heads, bounce on springs, press buttons to open gates, find the key.
+   In 3-player mode the cats are linked by a green elastic rope, like the
+   rubber-band level in the video — move together or get pulled apart.
    Original art (everything is drawn in code), original levels.
    No external files, no network, no Firebase. Progress is saved
    in localStorage only (unlocked levels, stars, best times).
    ===================================================================== */
 
 // ---------- Board ----------
-const TILE = 40, COLS = 20, ROWS = 15, W = 800, H = 600;
+const TILE = 40, ROWS = 15, W = 800, H = 600;
+let COLS = 20;                  // set per level: levels are 40 or 48 tiles wide
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 
 // ---------- Tile legend (each level map is 15 rows of 20 characters) ----------
-//  '.' empty        '#' solid ground / wall
+//  Levels are wide (40 or 48 tiles) and scroll right as the cats travel.
+//  '.' empty        '#' solid ground / wall (bright green, like Pico Park)
 //  '~' water puddle (kills EVERYONE — cats hate water!)
 //  '^' spikes       (kill EVERYONE)
-//  'A' Milo home    'B' Mimi home    'C' Momo home
-//  'r' orange fish  'b' pink fish    'g' purple fish (one colour per cat)
+//  'E' exit door    (one door for ALL cats; locked until the key is taken)
+//  'k' key          (any cat can pick it up; unlocks the exit)
+//  'f' fish         (shared: any cat can collect it)
+//  'S' spring       (step on it to bounce high)
 //  'P' Milo spawn   'Q' Mimi spawn   'R' Momo spawn
 //  'o' floor button (opens gates, latches open)  'X' gate (solid until a button opens it)
 //  '-' horizontal moving-platform track   '|' vertical moving-platform track
 
 const LEVELS = [
   {
-    name: 'Level 1 — Home Yard', par: 60, ice: false, timedGate: false,
-    bg: ['#fff3d6', '#ffcf8f'], ground: '#a5713d', plat: '#7d4f24', accent: '#ff9d4d',
+    name: '1-1 First Steps', par: 60, ice: false, timedGate: false,
+    bg: ['#ffffff', '#e9f6e9'], ground: '#35c235', plat: '#28a428', accent: '#35c235',
     map: [
-      "....................",
-      "....................",
-      "....................",
-      "....................",
-      "....................",
-      "....................",
-      "..........g.........",
-      ".........###........",
-      "......b.............",
-      ".....###............",
-      "..r.................",
-      "..###...............",
-      "P..Q..R......A..B..C",
-      "########~~##########",
-      "####################",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      ".............f..........................",
+      "............###.........................",
+      ".........f..............................",
+      "........###.............................",
+      ".P.Q.R...................f............E.",
+      "####################^^##################",
+      "########################################",
     ],
   },
   {
-    name: 'Level 2 — Garden', par: 75, ice: false, timedGate: false,
-    bg: ['#d8f3c0', '#7ec850'], ground: '#6b8f3e', plat: '#4a6b2a', accent: '#ff8c42',
+    name: '1-2 Springs', par: 90, ice: false, timedGate: false,
+    bg: ['#ffffff', '#e9f6e9'], ground: '#35c235', plat: '#28a428', accent: '#35c235',
     map: [
-      "....................",
-      "....................",
-      "....................",
-      "....................",
-      "....................",
-      ".........g..........",
-      "........###.........",
-      "......###...........",
-      "....b...............",
-      "...###..............",
-      ".............r......",
-      "..###.......###.....",
-      "P..Q..R......A..B..C",
-      "####^^########^^####",
-      "####################",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "......f.................................",
+      ".....###...............f................",
+      ".....................###................",
+      "........................................",
+      "...................................X....",
+      "...................................X....",
+      "...................................X....",
+      ".P.Q.RS..........f....S..........o.X..E.",
+      "############^^##############~~##########",
+      "########################################",
     ],
   },
   {
-    name: 'Level 3 — Kitchen', par: 90, ice: false, timedGate: false,
-    bg: ['#ffe9f0', '#ffb3c8'], ground: '#b06a7a', plat: '#8a4a5a', accent: '#ff6fa5',
+    name: '1-3 Stairs', par: 120, ice: false, timedGate: false,
+    bg: ['#ffffff', '#e9f6e9'], ground: '#35c235', plat: '#28a428', accent: '#35c235',
     map: [
-      "....................",
-      "....................",
-      "....................",
-      "....................",
-      "....................",
-      "....g...............",
-      "...###..............",
-      ".....###............",
-      ".............b......",
-      "...###......###.....",
-      ".......r............",
-      "..###.......###.....",
-      "P..Q..R......A..B..C",
-      "#########~~######^^#",
-      "####################",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "..................f............f........",
+      "..................##......X...###.......",
+      "..................##....X...............",
+      "..................##....X.....###.......",
+      ".P.Q.R....f....S..##.o..X.............E.",
+      "########################################",
+      "########################################",
     ],
   },
   {
-    name: 'Level 4 — Rooftop', par: 90, ice: false, timedGate: false,
-    bg: ['#ffe9b8', '#ff9d4d'], ground: '#8a5a2b', plat: '#5f3d1c', accent: '#ffd76a',
+    name: '2-1 Street', par: 120, ice: false, timedGate: false,
+    bg: ['#ffffff', '#e9f6e9'], ground: '#35c235', plat: '#28a428', accent: '#35c235',
     map: [
-      "....................",
-      "....................",
-      "....................",
-      "....................",
-      "....................",
-      ".........g..........",
-      "........###.........",
-      ".......###..........",
-      "......o.............",
-      ".....###............",
-      "....b........r..X...",
-      "..###.......###X....",
-      "P..Q..R......A.XB..C",
-      "####################",
-      "####################",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "...........k............................",
+      "..........####..........................",
+      "...................f....................",
+      "..................###...................",
+      "...........................f............",
+      "..................###.....###...........",
+      ".P.Q.R.f.S............................E.",
+      "######################^^######~~########",
+      "########################################",
     ],
   },
   {
-    name: 'Level 5 — Park', par: 105, ice: false, timedGate: false,
-    bg: ['#cfe8ff', '#7fb2e0'], ground: '#5a7d4a', plat: '#3e5c33', accent: '#7ee081',
+    name: '2-2 Maze', par: 120, ice: false, timedGate: false,
+    bg: ['#ffffff', '#e9f6e9'], ground: '#35c235', plat: '#28a428', accent: '#35c235',
     map: [
-      "....................",
-      "....................",
-      "....................",
-      "....................",
-      "....................",
-      "......g.............",
-      ".....###............",
-      "....###.............",
-      "............b.......",
-      "...###......###.....",
-      "..r.....----........",
-      "..###...............",
-      "P..Q..R......A..B..C",
-      "####^^########~~####",
-      "####################",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      ".................................f......",
+      "..............................X.###.....",
+      "....................#########.X.........",
+      "..............................X.###.....",
+      ".P.Q.R..f.............f.o.....X.......E.",
+      "########################################",
+      "########################################",
     ],
   },
   {
-    name: 'Level 6 — Night Street', par: 120, ice: false, timedGate: false,
-    bg: ['#1d2340', '#4a3a7a'], ground: '#4a4a6b', plat: '#33334f', accent: '#ffd76a',
+    name: '2-3 Rubber Band', par: 120, ice: false, timedGate: false,
+    bg: ['#ffffff', '#e9f6e9'], ground: '#35c235', plat: '#28a428', accent: '#35c235',
     map: [
-      "....................",
-      "....................",
-      "....................",
-      "....................",
-      ".........g..........",
-      "........###.........",
-      "....................",
-      ".......###..........",
-      ".........|..........",
-      ".........|..........",
-      "....b....|...r......",
-      "..###....|..###.....",
-      "P..Q..R......A..B..C",
-      "#########~~######^^#",
-      "####################",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "...............................f........",
+      "..............................####......",
+      "........................................",
+      "........................................",
+      "....................f...................",
+      "....................##..................",
+      ".P.Q.R..f....................S........E.",
+      "##################.......###############",
+      "##################.......###############",
     ],
   },
   {
-    name: 'Level 7 — Dream Home', par: 120, ice: false, timedGate: false,
-    bg: ['#ffe9f5', '#c9a7ff'], ground: '#9a6bc0', plat: '#6e4390', accent: '#ff8c42',
+    name: '2-4 Home', par: 150, ice: false, timedGate: false,
+    bg: ['#ffffff', '#e9f6e9'], ground: '#35c235', plat: '#28a428', accent: '#35c235',
     map: [
-      "....................",
-      "....................",
-      "....................",
-      "....................",
-      "......g.............",
-      ".....###............",
-      "......###...........",
-      "........o...........",
-      ".......###..........",
-      "....###.............",
-      "....b....----..rX...",
-      "..###.......###.X...",
-      "P..Q..R......A..XB.C",
-      "####^^########~~####",
-      "####################",
+      "................................................",
+      "................................................",
+      "................................................",
+      "................................................",
+      "................................................",
+      "........fk......................................",
+      ".......####.....................................",
+      "................................................",
+      "....................f...........................",
+      "....................##.....X....................",
+      "....................##.....X......-----.........",
+      "....................##.....X....................",
+      ".P.Q.R..S........S......o..X..............f...E.",
+      "##############^^##################~~~~~#########",
+      "################################################",
     ],
   },
 ];
@@ -175,15 +183,15 @@ const LEVELS = [
 // P1 Milo: arrows. P2 Mimi: A/D/W. P3 Momo: J/L/I.
 const PLAYER_DEFS = [
   { name: 'Milo',  color: '#ff8c42', dark: '#b35c12', element: 'cat',
-    spawn: 'P', door: 'A', gem: 'r', gemName: 'orange', fishColor: '#ff7a1a', doorLabel: '1',
+    spawn: 'P',
     keys: { left: 'ArrowLeft', right: 'ArrowRight', jump: 'ArrowUp' },
     ctrl: '← → to run, ↑ to jump' },
-  { name: 'Mimi', color: '#ffffff', dark: '#8a8a8a', element: 'cat',
-    spawn: 'Q', door: 'B', gem: 'b', gemName: 'pink', fishColor: '#ff6fa5', doorLabel: '2',
+  { name: 'Mimi', color: '#ff5a7a', dark: '#a81e3c', element: 'cat',
+    spawn: 'Q',
     keys: { left: 'KeyA', right: 'KeyD', jump: 'KeyW' },
     ctrl: 'A / D to run, W to jump' },
-  { name: 'Momo',  color: '#9aa0b0', dark: '#565b6b', element: 'cat',
-    spawn: 'R', door: 'C', gem: 'g', gemName: 'purple', fishColor: '#9b7bff', doorLabel: '3',
+  { name: 'Momo',  color: '#37b6ff', dark: '#1565a8', element: 'cat',
+    spawn: 'R',
     keys: { left: 'KeyJ', right: 'KeyL', jump: 'KeyI' },
     ctrl: 'J / L to run, I to jump' },
 ];
@@ -210,9 +218,11 @@ const hudEl = $('hud'), hudLevel = $('hud-level'), hudTimer = $('hud-timer'),
 let state = 'title';            // title | playing | paused | dying | complete | win
 let levelIndex = 0, level = LEVELS[0];
 let playerCount = 1;
-let grid = [];                  // 15 x 20 chars, '.' after entities are removed
-let players = [], gems = [], doors = [], crates = [], platforms = [],
-    buttons = [], gateTiles = [];
+let grid = [];                  // 15 rows x COLS chars, '.' after entities are removed
+let players = [], gems = [], crates = [], platforms = [],
+    buttons = [], gateTiles = [], springs = [];
+let exitDoor = null, keyItem = null;
+let camX = 0;                   // camera: the view scrolls right as the cats travel
 let gateOpen = false, gateTimer = 0;
 let timerFrames = 0, deaths = 0, deathTimer = 0;
 let muted = false;
@@ -294,13 +304,15 @@ function fmtTime(frames) {
 // ---------- Level setup ----------
 function parseLevel(idx) {
   const L = LEVELS[idx];
+  COLS = L.map[0].length;              // wide levels: 40 or 48 tiles
   grid = L.map.map((row) => {
     const r = row.split('');
     while (r.length < COLS) r.push('.');   // pad short rows, never crash
     return r.slice(0, COLS);
   });
-  players = []; gems = []; doors = []; crates = []; platforms = [];
-  buttons = []; gateTiles = [];
+  players = []; gems = []; crates = []; platforms = [];
+  buttons = []; gateTiles = []; springs = [];
+  exitDoor = null; keyItem = null; camX = 0;
   gateOpen = false; gateTimer = 0;
 
   for (let y = 0; y < ROWS; y++) {
@@ -309,13 +321,11 @@ function parseLevel(idx) {
       if (c === 'X') { gateTiles.push({ tx: x, ty: y }); continue; }
       if (c === 'o') { buttons.push({ tx: x, ty: y, latched: false, pressed: false }); grid[y][x] = '.'; continue; }
       if (c === '+') { crates.push({ x: x * TILE + 2, y: y * TILE + 4, w: 36, h: 36, vx: 0, vy: 0, onGround: false }); grid[y][x] = '.'; continue; }
-      if ('rbgy'.includes(c)) { gems.push({ x: x * TILE + 20, y: y * TILE + 20, color: c, taken: false }); grid[y][x] = '.'; continue; }
-      if ('ABCD'.includes(c)) {
-        const pi = PLAYER_DEFS.findIndex((d) => d.door === c);
-        doors.push({ tx: x, ty: y, pi, color: PLAYER_DEFS[pi].color });
-        grid[y][x] = '.'; continue;
-      }
-      if ('PQRS'.includes(c)) {
+      if (c === 'f') { gems.push({ x: x * TILE + 20, y: y * TILE + 20, taken: false }); grid[y][x] = '.'; continue; }
+      if (c === 'E') { exitDoor = { tx: x, ty: y }; grid[y][x] = '.'; continue; }
+      if (c === 'k') { keyItem = { x: x * TILE + 20, y: y * TILE + 20, taken: false }; grid[y][x] = '.'; continue; }
+      if (c === 'S') { springs.push({ tx: x, ty: y, cool: 0 }); grid[y][x] = '.'; continue; }
+      if ('PQR'.includes(c)) {
         const pi = PLAYER_DEFS.findIndex((d) => d.spawn === c);
         players[pi] = makePlayer(pi, x, y);
         grid[y][x] = '.'; continue;
@@ -354,7 +364,7 @@ function makePlayer(pi, tx, ty) {
     x: tx * TILE + 6, y: ty * TILE + 4, w: 28, h: 36,
     vx: 0, vy: 0, face: 1, onGround: false, standing: null,
     coyote: 6, jumpBuf: 0, jumpHeld: false,   // coyote starts full: players spawn standing on the ground
-    gems: 0, inDoor: false, dead: false,
+    frameDx: 0, frameDy: 0, inDoor: false, dead: false,
   };
 }
 
@@ -426,6 +436,7 @@ function landOnTop(p, surf, prevBottom) {
 }
 
 function updatePlayer(p) {
+  const startX = p.x, startY = p.y;
   const k = p.def.keys;
   const left = keys.has(k.left) || (k.altLeft && keys.has(k.altLeft));
   const right = keys.has(k.right) || (k.altRight && keys.has(k.altRight));
@@ -464,7 +475,13 @@ function updatePlayer(p) {
   collideTiles(p, 'y');
   for (const pl of platforms) landOnTop(p, pl, prevBottom);
   for (const c of crates) landOnTop(p, c, prevBottom);
+  // Stacking: a cat can stand on another cat's head — make stairs together.
+  for (const q of players) {
+    if (q === p || !q.active) continue;
+    landOnTop(p, { x: q.x, y: q.y, w: q.w, h: q.h, dx: q.frameDx || 0, dy: q.frameDy || 0 }, prevBottom);
+  }
   if (p.onGround) p.coyote = 6;
+  p.frameDx = p.x - startX; p.frameDy = p.y - startY;
 
   // Ride a moving platform.
   if (p.standing && p.standing.dx !== undefined) {
@@ -518,14 +535,20 @@ function checkHazards(p) {
   return false;
 }
 
-function checkGems(p) {
+function checkFish(p) {
+  // Fish are shared: any cat can collect them.
   for (const g of gems) {
-    if (g.taken || g.color !== p.def.gem) continue;
+    if (g.taken) continue;
     if (rectsOverlap(p, { x: g.x - 11, y: g.y - 11, w: 22, h: 22 })) {
       g.taken = true;
-      p.gems++;
       sfxCollect();
     }
+  }
+  // The key: any cat can pick it up, and it unlocks the exit door.
+  if (keyItem && !keyItem.taken &&
+      rectsOverlap(p, { x: keyItem.x - 12, y: keyItem.y - 12, w: 24, h: 24 })) {
+    keyItem.taken = true;
+    sfxCollect();
   }
 }
 
@@ -547,11 +570,14 @@ function updateButtonsAndGates() {
   if (gateTimer > 0) gateTimer--;
 }
 
-function updateDoors() {
+function updateExit() {
+  // All active cats must be inside the ONE exit door at the same time,
+  // and the door stays locked until the key is taken (levels that have one).
+  const unlocked = !keyItem || keyItem.taken;
   for (const p of players) {
     if (!p.active) { p.inDoor = false; continue; }
-    const d = doors.find((dd) => dd.pi === p.pi);
-    p.inDoor = !!d && rectsOverlap(p, { x: d.tx * TILE, y: d.ty * TILE - TILE, w: TILE, h: TILE * 2 });
+    p.inDoor = !!exitDoor && unlocked &&
+      rectsOverlap(p, { x: exitDoor.tx * TILE, y: exitDoor.ty * TILE - TILE, w: TILE, h: TILE * 2 });
   }
 }
 
@@ -571,21 +597,56 @@ function update() {
   for (const p of players) {
     if (!p.active) continue;
     updatePlayer(p);
+    if (p.y > H + 60) { die(); return; }      // fell into a pit
     if (checkHazards(p)) { die(); return; }
-    checkGems(p);
+    checkFish(p);
+    // Springs: step on one and it launches the cat high up.
+    for (const sp of springs) {
+      if (sp.cool > 0) sp.cool--;
+      const r = { x: sp.tx * TILE + 2, y: sp.ty * TILE + 22, w: 36, h: 18 };
+      if (sp.cool <= 0 && p.vy >= 0 && rectsOverlap(p, r)) {
+        p.vy = -17.5; p.onGround = false; p.standing = null; sp.cool = 40;
+        beep(200, 900, 0.18, 'square', 0.1);
+      }
+    }
+  }
+  // Rubber-band rope: with more than 2 players the cats are linked in a
+  // chain, like the rope level in the video. A stretched band pulls the
+  // cats toward each other, so they must move — and jump — together.
+  if (playerCount > 2) {
+    const act = players.filter((q) => q.active);
+    for (let i = 0; i + 1 < act.length; i++) {
+      const a = act[i], b = act[i + 1];
+      const dx = (b.x + b.w / 2) - (a.x + a.w / 2);
+      const dy = (b.y + b.h / 2) - (a.y + a.h / 2);
+      const d = Math.hypot(dx, dy) || 1;
+      const rest = 110;
+      if (d > rest) {
+        const pull = Math.min((d - rest) * 0.02, 1.4);
+        a.vx += (dx / d) * pull; b.vx -= (dx / d) * pull;
+        a.vy += (dy / d) * pull * 0.5; b.vy -= (dy / d) * pull * 0.5;
+      }
+    }
   }
   updateButtonsAndGates();
-  updateDoors();
+  updateExit();
   if (players.filter((p) => p.active).every((p) => p.inDoor)) completeLevel();
+  // Camera: follow the cats to the right as they travel through the level.
+  const act = players.filter((p) => p.active);
+  if (act.length) {
+    const avg = act.reduce((sum, p) => sum + p.x + p.w / 2, 0) / act.length;
+    const target = Math.max(0, Math.min(COLS * TILE - W, avg - W / 2));
+    camX += (target - camX) * 0.15;
+    if (Math.abs(target - camX) < 1) camX = target;
+  }
   updateHud();
 }
 
 function completeLevel() {
   state = 'complete';
   const secs = Math.floor(timerFrames / 60);
-  const activeGems = gems.filter((g) => PLAYER_DEFS.find((d) => d.gem === g.color && players[PLAYER_DEFS.indexOf(d)].active));
-  const total = activeGems.length;
-  const got = activeGems.filter((g) => g.taken).length;
+  const total = gems.length;
+  const got = gems.filter((g) => g.taken).length;
   const pct = total ? got / total : 1;
   let stars = 1;
   if (pct >= 0.9 && secs <= level.par) stars = 3;
@@ -631,7 +692,8 @@ function loadLevel(idx) {
 
 function showControlsBanner() {
   const act = players.filter((p) => p.active);
-  bannerEl.innerHTML = '<b>' + level.name + '</b> — get every cat into its own home door! &nbsp; ' +
+  const ropeNote = playerCount > 2 ? ' &nbsp;·&nbsp; <b>🔗 Linked by the green rope — move together!</b>' : '';
+  bannerEl.innerHTML = '<b>' + level.name + '</b> — travel right, get EVERY cat to the exit door!' + ropeNote + '<br>' +
     act.map((p) => '<span style="color:' + p.def.color + '"><b>' + p.def.name + ':</b> ' + p.def.ctrl + '</span>').join(' &nbsp;·&nbsp; ') +
     ' &nbsp;·&nbsp; <b>R</b> restart · <b>P</b> pause';
   bannerEl.classList.remove('hidden');
@@ -679,11 +741,13 @@ function setPlayerCount(n, restart) {
 function updateHud() {
   hudTimer.textContent = '⏱ ' + fmtTime(timerFrames);
   hudDeaths.textContent = '💀 ' + deaths;
-  hudGems.innerHTML = players.filter((p) => p.active).map((p) => {
-    const total = gems.filter((g) => g.color === p.def.gem).length;
-    const col = p.inDoor ? '✅ ' : '';
-    return '<span style="color:' + p.def.fishColor + '">' + col + '🐟 ' + p.gems + '/' + total + '</span>';
-  }).join(' ');
+  const got = gems.filter((g) => g.taken).length;
+  const home = players.filter((p) => p.active && p.inDoor).length;
+  const totalAct = players.filter((p) => p.active).length;
+  const key = keyItem ? (keyItem.taken ? '🔑 key!' : '🔒 find the key') + ' · ' : '';
+  const link = playerCount > 2 ? '🔗 linked · ' : '';
+  hudGems.innerHTML = '<span style="color:#e07b00">🐟 ' + got + '/' + gems.length + '</span> · ' +
+    key + link + '🏠 ' + home + '/' + totalAct + ' home';
 }
 
 function renderPlayerList() {
@@ -795,55 +859,101 @@ function drawTiles() {
   }
 }
 
-function drawDoors() {
-  for (const d of doors) {
-    const def = PLAYER_DEFS[d.pi];
-    if (d.pi >= playerCount) continue;      // inactive players' doors stay hidden
-    const px = d.tx * TILE, py = d.ty * TILE;
-    const p = players[d.pi];
-    const inside = p && p.inDoor;
-    ctx.fillStyle = inside ? '#fff' : def.color;
-    ctx.globalAlpha = inside ? 0.9 : 1;
-    ctx.beginPath();
-    ctx.moveTo(px + 3, py + TILE);
-    ctx.lineTo(px + 3, py - 14);
-    ctx.arc(px + TILE / 2, py - 14, TILE / 2 - 3, Math.PI, 0);
-    ctx.lineTo(px + TILE - 3, py + TILE);
-    ctx.closePath(); ctx.fill();
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = 'rgba(0,0,0,0.45)';
-    ctx.beginPath();
-    ctx.moveTo(px + 9, py + TILE);
-    ctx.lineTo(px + 9, py - 8);
-    ctx.arc(px + TILE / 2, py - 8, TILE / 2 - 9, Math.PI, 0);
-    ctx.lineTo(px + TILE - 9, py + TILE);
-    ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#fff';
+function drawExit() {
+  if (!exitDoor) return;
+  const px = exitDoor.tx * TILE, py = exitDoor.ty * TILE;
+  const unlocked = !keyItem || keyItem.taken;
+  const anyInside = players.some((p) => p.active && p.inDoor);
+  ctx.fillStyle = unlocked ? (anyInside ? '#fff' : '#8a5a2b') : '#9a9a9a';
+  ctx.globalAlpha = anyInside ? 0.95 : 1;
+  ctx.beginPath();
+  ctx.moveTo(px + 3, py + TILE);
+  ctx.lineTo(px + 3, py - 14);
+  ctx.arc(px + TILE / 2, py - 14, TILE / 2 - 3, Math.PI, 0);
+  ctx.lineTo(px + TILE - 3, py + TILE);
+  ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = unlocked ? '#2f7a1e' : 'rgba(0,0,0,0.5)';
+  ctx.beginPath();
+  ctx.moveTo(px + 9, py + TILE);
+  ctx.lineTo(px + 9, py - 8);
+  ctx.arc(px + TILE / 2, py - 8, TILE / 2 - 9, Math.PI, 0);
+  ctx.lineTo(px + TILE - 9, py + TILE);
+  ctx.closePath(); ctx.fill();
+  if (!unlocked) {
+    ctx.fillStyle = '#ffd76a';
     ctx.font = 'bold 15px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(def.doorLabel, px + TILE / 2, py + TILE - 10);
+    ctx.fillText('🔒', px + TILE / 2, py + TILE - 12);
+  } else {
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('HOME', px + TILE / 2, py + TILE - 10);
   }
+}
+
+function drawSprings() {
+  for (const sp of springs) {
+    const px = sp.tx * TILE, py = sp.ty * TILE;
+    ctx.fillStyle = '#5a5148';
+    ctx.fillRect(px + 4, py + TILE - 8, TILE - 8, 8);
+    ctx.strokeStyle = '#2fbf2f';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(px + 8, py + TILE - 8);
+    ctx.lineTo(px + TILE - 8, py + TILE - 16);
+    ctx.lineTo(px + 8, py + TILE - 24);
+    ctx.lineTo(px + TILE - 8, py + TILE - 30);
+    ctx.stroke();
+    ctx.fillStyle = '#e4572e';
+    ctx.fillRect(px + 4, py + TILE - 34, TILE - 8, 6);
+  }
+}
+
+function drawKey() {
+  if (!keyItem || keyItem.taken) return;
+  const bob = Math.sin(Date.now() / 300 + keyItem.x) * 2;
+  ctx.save();
+  ctx.translate(keyItem.x, keyItem.y + bob);
+  ctx.fillStyle = '#ffd76a';
+  ctx.beginPath(); ctx.arc(-4, 0, 7, 0, Math.PI * 2); ctx.fill();
+  ctx.fillRect(2, -2, 14, 4);
+  ctx.fillRect(11, 2, 3, 5);
+  ctx.fillRect(15, 2, 3, 5);
+  ctx.fillStyle = '#fff3b0';
+  ctx.beginPath(); ctx.arc(-4, 0, 3, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawRope() {
+  // The green elastic rope linking the cats in 3-player mode.
+  if (playerCount <= 2) return;
+  const act = players.filter((p) => p.active);
+  if (act.length < 2) return;
+  ctx.strokeStyle = '#2fae2f';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  act.forEach((p, i) => {
+    const cx = p.x + p.w / 2, cy = p.y + 16;
+    if (i === 0) ctx.moveTo(cx, cy); else ctx.lineTo(cx, cy);
+  });
+  ctx.stroke();
 }
 
 function drawGems() {
   for (const g of gems) {
     if (g.taken) continue;
-    const pi = PLAYER_DEFS.findIndex((d) => d.gem === g.color);
-    if (pi >= playerCount) continue;        // inactive players' fish stay hidden
-    const def = PLAYER_DEFS[pi];
     const bob = Math.sin(Date.now() / 300 + g.x) * 2;
     ctx.save();
     ctx.translate(g.x, g.y + bob);
-    ctx.fillStyle = def.fishColor;
-    // fish body
+    ctx.fillStyle = '#ffb62e';
     ctx.beginPath();
     ctx.ellipse(0, 0, 11, 7, 0, 0, Math.PI * 2);
     ctx.fill();
-    // tail
     ctx.beginPath();
     ctx.moveTo(-10, 0); ctx.lineTo(-18, -6); ctx.lineTo(-18, 6); ctx.closePath();
     ctx.fill();
-    // eye
     ctx.fillStyle = '#222';
     ctx.beginPath(); ctx.arc(5, -2, 1.8, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
@@ -958,13 +1068,19 @@ function drawPlayer(p) {
 
 function draw() {
   drawBackground();
+  ctx.save();
+  ctx.translate(-Math.round(camX), 0);   // the view scrolls right as the cats travel
   drawTiles();
-  drawDoors();
+  drawExit();
   drawGems();
+  drawSprings();
+  drawKey();
   drawButtons();
   drawCrates();
   drawPlatforms();
   for (const p of players) drawPlayer(p);
+  drawRope();
+  ctx.restore();
   if (state === 'dying') {
     ctx.fillStyle = 'rgba(255,0,0,0.25)';
     ctx.fillRect(0, 0, W, H);
